@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>c134r3rs Aufnahmebutze</title>
-<meta name="description" content="Ein lokal funktionierendes Hörspiel-Studio: Stimmen aufnehmen, Geräusche ergänzen, Tonspuren schneiden und verschieben.">
+<meta name="description" content="Ein lokal funktionierendes Hörspiel-Studio: Stimmen aufnehmen, Tonspuren schneiden und verschieben.">
 <meta name="theme-color" content="#f7fbf8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="studio-assets/base.css">
@@ -13,7 +13,7 @@
 <body class="studio-body">
 <header class="studio-top">
   <strong class="studio-title"><i class="recdot" aria-hidden="true"></i>c134r3rs <span>Aufnahmebutze</span></strong>
-  <span class="studio-note">Stimmen aufnehmen, Geräusche ergänzen, Hörspiel gestalten</span>
+  <span class="studio-note">Stimmen aufnehmen und Hörspiel gestalten</span>
   <nav aria-label="Hauptnavigation" class="studio-nav"><a href="./" id="nav-home">Meine Hörspiele</a></nav>
 </header>
 
@@ -47,7 +47,7 @@
         <button class="btn" id="btn-fout" type="button">◣ Ausblenden</button>
       </span>
       <button class="btn danger" id="btn-del" type="button">🗑 Löschen</button>
-      <button class="btn" id="btn-lib" type="button">🎵 Geräusche (optional)</button>
+      <button class="btn" id="btn-lib" type="button">🎙 Aufnahmen</button>
       <button class="btn" id="btn-export" type="button">⬇ Als WAV speichern</button>
     </div>
   </div>
@@ -64,14 +64,10 @@
       </div>
       <div class="zoom"><button class="btn" id="btn-addtrack" type="button">＋ Spur hinzufügen</button><label for="zoom">Zoom</label><input id="zoom" type="range" min="20" max="160" value="60"></div>
     </div>
-    <aside class="library" id="library-panel" aria-label="Soundbibliothek" hidden>
-      <h2>Soundbibliothek</h2>
-      <input id="lib-search" class="lib-search" type="search" placeholder="Geräusch suchen, z. B. Regen, Hund, Schritte" aria-label="Geräusche durchsuchen" autocomplete="off">
-      <p class="hint">▶ zum Anhören, „+“ fügt das Geräusch auf der gewählten Spur an der Abspielposition ein.</p>
-      <div id="library" class="lib-groups"></div>
+    <aside class="library" id="library-panel" aria-label="Aufnahmen" hidden>
       <h2>Meine Aufnahmen</h2>
+      <p class="hint">▶ zum Anhören, „+“ fügt die Aufnahme auf der gewählten Spur an der Abspielposition ein.</p>
       <div id="recordings" class="lib-list"><p class="hint">Noch keine Aufnahmen.</p></div>
-      <details id="credits" class="credits"></details>
     </aside>
   </div>
 </section>

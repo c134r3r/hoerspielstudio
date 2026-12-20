@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Local audio play studio (record, add sounds, arrange tracks), built as static files",
+  "description": "Local audio play studio (record, arrange tracks), built as static files",
   "scripts": {
     "build": "node build.mjs"
   }
