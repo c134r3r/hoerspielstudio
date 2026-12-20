@@ -11,80 +11,10 @@ const MAX_TRACKS = 24;
 const FX_LIST = [["none", "Kein Effekt"], ["robot", "🤖 Roboter"], ["high", "🐿 Hoch (Chipmunk)"], ["low", "🐘 Tief (Monster)"], ["echo", "🏔 Echo"]];
 const fxPitch = (t) => (t.fx === "high" ? 1.5874 : t.fx === "low" ? 0.7071 : 1);
 
-// ---------- Sound library: every sound is synthesised, so it works offline ----------
-const LIB = [
-  { id: "bell", name: "Glocke", color: "#f2b84b", dur: 1.8 },
-  { id: "drum", name: "Trommel", color: "#6bb38a", dur: 0.6 },
-  { id: "cymbal", name: "Becken", color: "#c9b037", dur: 1.4 },
-  { id: "pling", name: "Pling", color: "#4fc3d9", dur: 0.7 },
-  { id: "xylo", name: "Xylophon", color: "#66d69b", dur: 2.0 },
-  { id: "whoosh", name: "Wusch", color: "#8aa3d6", dur: 1.1 },
-  { id: "laser", name: "Laser", color: "#4aa3a0", dur: 0.6 },
-  { id: "boing", name: "Boing", color: "#ff8a5b", dur: 0.9 },
-  { id: "bird", name: "Vogel", color: "#7bc46a", dur: 1.6 },
-  { id: "rain", name: "Regen", color: "#6aa7d8", dur: 4.0 },
-  { id: "wind", name: "Wind", color: "#9bb7c9", dur: 4.0 },
-  { id: "thunder", name: "Donner", color: "#5b5f8f", dur: 3.0 },
-  { id: "doorbell", name: "Türklingel", color: "#d98f4e", dur: 1.6 },
-  { id: "clap", name: "Applaus", color: "#8cc9a5", dur: 2.5 },
-  { id: "heart", name: "Herzschlag", color: "#4f9c74", dur: 2.4 },
-  { id: "cat", name: "Miau", color: "#b58a5c", dur: 0.9 },
-];
-
-function synth(id, dur) {
-  const n = Math.floor(SR * dur);
-  const d = new Float32Array(n);
-  const t = (i) => i / SR;
-  let seed = 12345;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
-  const env = (x, a, r) => Math.min(1, x / a) * Math.exp(-x * r);
-  for (let i = 0; i < n; i++) {
-    const x = t(i);
-    let v = 0;
-    switch (id) {
-      case "bell": v = env(x, 0.005, 2.4) * (Math.sin(2 * Math.PI * 880 * x) + 0.5 * Math.sin(2 * Math.PI * 2217 * x) + 0.25 * Math.sin(2 * Math.PI * 3520 * x)) * 0.35; break;
-      case "drum": v = env(x, 0.002, 9) * Math.sin(2 * Math.PI * (60 + 120 * Math.exp(-x * 25)) * x) * 0.9 + env(x, 0.001, 40) * rnd() * 0.2; break;
-      case "cymbal": v = env(x, 0.002, 3) * rnd() * 0.35; break;
-      case "pling": v = env(x, 0.003, 6) * Math.sin(2 * Math.PI * 1318 * x) * 0.5; break;
-      case "xylo": { const notes = [523, 659, 784, 1047, 784, 659, 523, 659]; const k = Math.min(notes.length - 1, Math.floor(x / 0.22)); const lx = x - k * 0.22; v = env(lx, 0.002, 7) * Math.sin(2 * Math.PI * notes[k] * x) * 0.45; break; }
-      case "whoosh": { const w = Math.sin((Math.PI * x) / dur); v = rnd() * w * w * 0.35; break; }
-      case "laser": v = env(x, 0.001, 4) * Math.sin(2 * Math.PI * (1800 * Math.exp(-x * 5) + 150) * x) * 0.5; break;
-      case "boing": v = env(x, 0.003, 3.5) * Math.sin(2 * Math.PI * (300 + 160 * Math.sin(x * 30) * Math.exp(-x * 3)) * x) * 0.6; break;
-      case "bird": { const k = Math.floor(x / 0.4); const lx = x - k * 0.4; v = lx < 0.25 ? Math.sin(2 * Math.PI * (2200 + 900 * Math.sin(lx * 40)) * x) * Math.sin((Math.PI * lx) / 0.25) * 0.35 : 0; break; }
-      case "rain": v = rnd() * 0.18 * (0.6 + 0.4 * Math.abs(Math.sin(x * 97))) * Math.min(1, x / 0.3) * Math.min(1, (dur - x) / 0.3); break;
-      case "wind": { const lp = Math.sin(x * 1.3) * 0.5 + 0.6; d[i] = (i ? d[i - 1] * 0.97 : 0) + rnd() * 0.04 * lp; continue; }
-      case "thunder": { const lp = i ? d[i - 1] * 0.985 : 0; d[i] = lp + rnd() * 0.05 * Math.exp(-x * 0.9) * Math.min(1, x / 0.1); continue; }
-      case "doorbell": { const ph = x < 0.7 ? 659 : 523; const lx = x < 0.7 ? x : x - 0.7; v = env(lx, 0.004, 3.5) * (Math.sin(2 * Math.PI * ph * x) + 0.3 * Math.sin(2 * Math.PI * ph * 2 * x)) * 0.4; break; }
-      case "clap": { const k = Math.floor(x / 0.09); const lx = x - k * 0.09; const g = 0.5 + 0.5 * Math.abs(Math.sin(k * 12.9898)); v = Math.exp(-lx * 70) * rnd() * 0.5 * g * Math.min(1, (dur - x) / 0.5); break; }
-      case "heart": { const p = x % 0.8; v = (Math.exp(-p * 30) * Math.sin(2 * Math.PI * 55 * p) + (p > 0.22 ? 0.7 * Math.exp(-(p - 0.22) * 30) * Math.sin(2 * Math.PI * 50 * (p - 0.22)) : 0)) * 0.9; break; }
-      case "cat": { const f = 600 + 500 * Math.sin((Math.PI * x) / dur) ** 2; v = Math.sin(2 * Math.PI * f * x + 4 * Math.sin(2 * Math.PI * 7 * x)) * Math.sin((Math.PI * x) / dur) * 0.4; break; }
-    }
-    d[i] = v;
-  }
-  if (id === "wind" || id === "thunder") {
-    let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i]));
-    const g = (id === "thunder" ? 0.9 : 0.5) / (mx || 1);
-    for (let i = 0; i < n; i++) d[i] *= g;
-  }
-  return d;
-}
-
 // ---------- Audio engine ----------
 let ctx;
 const buffers = new Map(); // sourceId -> AudioBuffer
 const getCtx = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }));
-
-function libBuffer(id) {
-  const key = "lib:" + id;
-  if (!buffers.has(key)) {
-    const def = LIB.find((l) => l.id === id);
-    const data = synth(id, def.dur);
-    const b = getCtx().createBuffer(1, data.length, SR);
-    b.copyToChannel(data, 0);
-    buffers.set(key, b);
-  }
-  return buffers.get(key);
-}
 
 // ---------- Storage ----------
 const LS = "aa-projects-v1";
@@ -151,63 +81,13 @@ async function openProject(p) {
   project = p; selClip = null; selTrack = 0; pos = 0;
   p.tracks.forEach((t) => { if (!t.fx) t.fx = "none"; });
   for (const r of p.recs || []) { if (!buffers.has("rec:" + r.id)) { const ab = await dbGet(r.id); if (ab) buffers.set("rec:" + r.id, await wavDecode(ab)); } }
-  for (const c of p.clips) { if (!c.src.startsWith("rec:")) await ensureBuffer(c.src); }
   p.clips = p.clips.filter((c) => !!buffers.get(c.src));
   $("#home").hidden = true; $("#editor").hidden = false;
   $("#project-name").value = p.name;
-  renderLibrary(); renderRecordings(); renderTracks(); renderRuler(); setPos(0); say("");
+  renderRecordings(); renderTracks(); renderRuler(); setPos(0); say("");
 }
 
-// ---------- Library ----------
-// Sound catalogue: sounds/sounds.json (recorded, open-licence sounds) + built-in synthesised sounds.
-let catalog = [];
-const CAT_COLORS = { "Natur & Wetter": "#7fb8d6", "Wasser": "#6fc0c4", "Tiere": "#d3a56a", "Vögel": "#8cc27a", "Haus": "#d9b86a", "Verkehr": "#9aa9b5", "Menschen": "#e29aa8", "Musik": "#a99ad6", "Effekte": "#6bb38a" };
-async function loadCatalog() {
-  let rec = [];
-  try { const r = await fetch("sounds/sounds.json"); if (r.ok) rec = await r.json(); } catch {}
-  catalog = rec.map((x) => ({ id: "snd:" + x.file, name: x.name, cat: x.cat, dur: x.dur, color: CAT_COLORS[x.cat] || "#6bb38a", credit: x }));
-}
-const soundCache = new Map();
-async function ensureBuffer(id) {
-  if (buffers.has(id)) return buffers.get(id);
-  if (id.startsWith("lib:")) return libBuffer(id.slice(4));
-  if (id.startsWith("snd:")) {
-    if (!soundCache.has(id)) soundCache.set(id, fetch("sounds/" + id.slice(4)).then((r) => r.arrayBuffer()).then((ab) => getCtx().decodeAudioData(ab)).then((b) => (buffers.set(id, b), b)).catch(() => { soundCache.delete(id); return null; }));
-    return soundCache.get(id);
-  }
-  return null;
-}
-let libQuery = "";
-function renderLibrary() {
-  const box = $("#library"); box.innerHTML = "";
-  const q = libQuery.trim().toLowerCase();
-  const cats = [...new Set(catalog.map((c) => c.cat))];
-  let shown = 0;
-  cats.forEach((cat) => {
-    const items = catalog.filter((c) => c.cat === cat && (!q || c.name.toLowerCase().includes(q) || cat.toLowerCase().includes(q)));
-    if (!items.length) return; shown += items.length;
-    const d = document.createElement("details"); d.className = "lib-cat"; d.open = !!q || cat === openCat;
-    d.ontoggle = () => { if (d.open && !q) openCat = cat; };
-    const sm = document.createElement("summary"); sm.innerHTML = `<span class="dot" style="background:${CAT_COLORS[cat] || "#6bb38a"}"></span>${cat} <em>${items.length}</em>`; d.append(sm);
-    items.forEach((s) => {
-      const el = document.createElement("div"); el.className = "lib-item";
-      el.innerHTML = `<span class="nm"></span><span class="dur">${s.dur.toFixed(1)} s</span><button type="button" class="pv">▶</button><button type="button" class="add">+</button>`;
-      $(".nm", el).textContent = s.name; $(".pv", el).setAttribute("aria-label", s.name + " anhören"); $(".add", el).setAttribute("aria-label", s.name + " einfügen");
-      $(".pv", el).onclick = async () => { const b = await ensureBuffer(s.id); if (b) preview(b); else say("Dieses Geräusch konnte nicht geladen werden."); };
-      $(".add", el).onclick = () => addClip(s.id, s.name, s.color);
-      d.append(el);
-    });
-    box.append(d);
-  });
-  if (!shown) box.innerHTML = '<p class="hint">' + (catalog.length ? "Nichts gefunden." : "Keine Geräusche geladen.") + "</p>";
-  renderCredits();
-}
-let openCat = "Tiere";
-function renderCredits() {
-  const el = $("#credits"); if (!el || el.dataset.done) return; const rec = catalog.filter((c) => c.credit); if (!rec.length) return; el.dataset.done = "1";
-  el.innerHTML = "<summary>Quellen &amp; Lizenzen (" + rec.length + " Aufnahmen)</summary><p class='hint'>Freie Aufnahmen von Wikimedia Commons, gekürzt und in der Lautstärke angeglichen. Lizenz und Urheber pro Datei:</p>";
-  rec.forEach((c) => { const x = c.credit; const p = document.createElement("p"); p.className = "credit"; const a = document.createElement("a"); a.href = x.src; a.target = "_blank"; a.rel = "noopener"; a.textContent = x.title; p.append(document.createTextNode(x.name + " – "), a, document.createTextNode(" · " + (x.author || "unbekannt") + " · " + x.license)); el.append(p); });
-}
+// ---------- Recordings ----------
 function renderRecordings() {
   const box = $("#recordings"); box.innerHTML = "";
   if (!project.recs.length) { box.innerHTML = '<p class="hint">Noch keine Aufnahmen.</p>'; return; }
@@ -226,8 +106,8 @@ function preview(buf) { try { prev?.stop(); } catch {} const c = getCtx(); c.res
 
 // ---------- Clips ----------
 async function addClip(src, name, color, at = pos, track = selTrack) {
-  const b = await ensureBuffer(src);
-  if (!b) return say("Dieses Geräusch konnte nicht geladen werden.");
+  const b = buffers.get(src);
+  if (!b) return say("Diese Aufnahme konnte nicht geladen werden.");
   const c = { id: uid(), track, start: +at.toFixed(3), offset: 0, dur: b.duration, src, name, color, gain: 1 };
   project.clips.push(c); selClip = c.id; persist(); renderTracks(); say(`„${name}“ auf „${project.tracks[track]?.name || "Spur " + (track + 1)}“ eingefügt.`);
 }
@@ -521,7 +401,5 @@ addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); playing ? pause() : play(); }
   if (e.key === "s" || e.key === "S") splitClip();
 });
-$("#btn-lib").onclick = () => { const p = $("#library-panel"); p.hidden = !p.hidden; $(".ed-main").classList.toggle("lib-open", !p.hidden); $("#btn-lib").textContent = p.hidden ? "🎵 Geräusche (optional)" : "✕ Geräusche schließen"; };
-loadCatalog().then(() => { if (project) renderLibrary(); });
-$("#lib-search").oninput = (e) => { libQuery = e.target.value; renderLibrary(); };
+$("#btn-lib").onclick = () => { const p = $("#library-panel"); p.hidden = !p.hidden; $(".ed-main").classList.toggle("lib-open", !p.hidden); $("#btn-lib").textContent = p.hidden ? "🎙 Aufnahmen" : "✕ Aufnahmen schließen"; };
 renderHome();
