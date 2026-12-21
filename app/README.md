@@ -27,14 +27,11 @@ Then open the address `serve` prints. Microphone access needs `localhost` or `ht
 
 ## Put it on GitHub Pages (free hosting)
 
-The finished website is already in the `docs/` folder (its start page is `docs/index.html`), so you do not need to build anything online.
+The repository contains a workflow (`.github/workflows/pages.yml`) that builds the app and publishes `app/dist` on every push to `main`.
 
-1. Create a repository on GitHub and upload **everything** in this folder (including `docs`).
-2. Repository → **Settings → Pages → Build and deployment → Source: "Deploy from a branch"**, branch `main`, folder **/docs** → Save.
+1. Merge this branch into `main`.
+2. Repository → **Settings → Pages → Build and deployment → Source: "GitHub Actions"**.
 3. After a minute the app is online at `https://<your-name>.github.io/<repository>/`.
 
-Alternative: choose **Source: GitHub Actions** — the included workflow (`.github/workflows/pages.yml`) then builds and publishes automatically on every push.
-
-If you change something, run `npm run build` again (it refreshes `docs/`) and upload the changes.
 All paths are relative, so it works under a repository sub-path. GitHub Pages uses https, so the microphone works there.
 Everyone who opens the page records into **their own** browser; nothing is shared or uploaded.
