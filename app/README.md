@@ -21,7 +21,7 @@ A project is one **project file** (`projekt.hoerspiel.json`) plus the recordings
 - **Chrome / Edge:** click "💾 Projekt speichern" once and pick a folder. From then on every recording is written there as a WAV automatically, and the project file is updated after each change. Open it later with "📁 Projektordner öffnen". After a browser restart the browser asks once for permission to write to the folder again (click "Projekt speichern").
 - **Firefox / Safari** (no folder access in the browser): "💾 Projekt speichern" downloads one `.hoerspiel` file (a zip with the same structure, all recordings included). Open it with "📦 Projektdatei öffnen". Writing automatically into a folder is not possible in these browsers; until you save, the work is kept in the browser only.
 - "📦 Als Datei" (Chrome / Edge) packs the same into one `.hoerspiel` file, e.g. to send it to someone.
-- "⬇ Als WAV exportieren" / "⬇ Als MP3 exportieren (320 kbit)" render the finished play as one audio file. MP3 at 320 kbit/s is less than half the size of the WAV.
+- "⬇ Als WAV exportieren" / "⬇ Als MP3 exportieren (320 kbit)" render the finished play as one stereo audio file. MP3 at 320 kbit/s is less than half the size of the WAV.
 
 Besides that, the browser keeps a copy of all projects locally, so nothing is lost on reload.
 

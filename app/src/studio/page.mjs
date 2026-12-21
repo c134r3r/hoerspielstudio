@@ -61,7 +61,7 @@ ${opts.css ? `<style>${opts.css}</style>` : `<link rel="stylesheet" href="studio
       <button class="btn" id="btn-folder" type="button" data-fs title="Anderen Projektordner wählen">📁 Ordner wählen</button>
       <button class="btn" id="btn-savefile" type="button" data-fs title="Alles in eine einzelne .hoerspiel-Datei packen">📦 Als Datei</button>
       <button class="btn" id="btn-export" type="button">⬇ Als WAV exportieren</button>
-      <button class="btn" id="btn-mp3" type="button" title="MP3 mit 320 kbit/s: viel kleiner als WAV">⬇ Als MP3 exportieren (320 kbit)</button>
+      <button class="btn" id="btn-mp3" type="button" title="Stereo-MP3 mit 320 kbit/s: viel kleiner als WAV">⬇ Als MP3 exportieren (320 kbit)</button>
     </div>
   </div>
   <p id="status" class="status" role="status"></p>
