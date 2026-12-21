@@ -7,7 +7,7 @@ Recordings and projects are stored **locally in your own browser** (IndexedDB / 
 ## Functions
 
 - Record your voice with the microphone
-- Any number of tracks (up to 24) with volume, mute and an effect per track: robot voice, pitch up (chipmunk), pitch down (monster), echo
+- Any number of tracks (up to 24) with volume, left/right position (pan, double-click = centre), mute and an effect per track: robot voice, pitch up (chipmunk), pitch down (monster), echo
 - Move clips (also between tracks), trim at both ends, cut at the playhead, copy, delete
 - Crossfader: every track sits on side A, side B or neither; the slider blends between A and B; "Überblenden" fades from one side to the other in 4 seconds
 - Crossfade between single recordings: overlap two clips on one track (or use "Mit nächstem überblenden") and the first fades out while the second fades in; fade-in / fade-out for single clips
