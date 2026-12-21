@@ -6,7 +6,7 @@ const SR = 44100;
 const TRACK_COUNT = 4;
 const TRACK_COLORS = ["#4fc3d9", "#f2b84b", "#4aa3a0", "#6bb38a"];
 const LABEL_W = 150;
-const TRACK_H = 84;
+const TRACK_H = 102;
 const MAX_TRACKS = 24;
 const FX_LIST = [["none", "Kein Effekt"], ["robot", "🤖 Roboter"], ["high", "🐿 Hoch (Chipmunk)"], ["low", "🐘 Tief (Monster)"], ["echo", "🏔 Echo"]];
 const fxPitch = (t) => (t.fx === "high" ? 1.5874 : t.fx === "low" ? 0.7071 : 1);
@@ -35,12 +35,12 @@ const dbPut = (key, val, store = "rec") => dbOp(store, "readwrite", (o) => o.put
 const dbGet = (key, store = "rec") => dbOp(store, "readonly", (o) => o.get(key));
 const dbDel = (key, store = "rec") => dbOp(store, "readwrite", (o) => o.delete(key));
 
-function wavEncode(chan, rate) {
-  const n = chan.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+function wavEncode(chan, rate, chanR) { // 16-bit PCM; mono, or stereo when a right channel is given
+  const ch = chanR ? 2 : 1, n = chan.length, buf = new ArrayBuffer(44 + n * 2 * ch), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, chan[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2 * ch, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2 * ch, true); v.setUint16(32, 2 * ch, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2 * ch, true);
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, (c ? chanR : chan)[i])); v.setInt16(44 + (i * ch + c) * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
   return buf;
 }
 async function wavDecode(ab) { return getCtx().decodeAudioData(ab.slice(0)); }
@@ -76,7 +76,7 @@ function renderHome() {
     g.append(t);
   });
 }
-function newProject() { return { id: uid(), name: "Mein Hörspiel", tracks: Array.from({ length: TRACK_COUNT }, () => ({ vol: 1, mute: false, fx: "none" })), clips: [], recs: [], updated: Date.now() }; }
+function newProject() { return { id: uid(), name: "Mein Hörspiel", tracks: Array.from({ length: TRACK_COUNT }, () => ({ vol: 1, pan: 0, mute: false, fx: "none" })), clips: [], recs: [], updated: Date.now() }; }
 
 async function openProject(p) {
   getCtx();
@@ -126,8 +126,8 @@ function renderTracks() {
   const total = totalDur(); $("#timeline").style.width = LABEL_W + total * pxPerSec + "px"; renderRuler();
   project.tracks.forEach((t, ti) => {
     const row = document.createElement("div"); row.className = "track" + (ti === selTrack ? " sel" : "");
-    row.innerHTML = `<div class="track-head"><div class="row1"><input class="tname" type="text" maxlength="24" spellcheck="false" title="Spurname – zum Umbenennen anklicken" aria-label="Name von Spur ${ti + 1}"><button type="button" class="rm" title="Spur entfernen" aria-label="Spur ${ti + 1} entfernen">✕</button></div><div class="row2"><button type="button" class="mute ${t.mute ? "on" : ""}">${t.mute ? "Stumm" : "Ton an"}</button><select class="fxsel" title="Effekt für diese Spur" aria-label="Effekt Spur ${ti + 1}">${FX_LIST.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></div><input type="range" min="0" max="1" step="0.05" value="${t.vol}" aria-label="Lautstärke Spur ${ti + 1}"></div><div class="lane"></div>`;
-    const [mb, vr] = [$("button.mute", row), $("input[type=range]", row)];
+    row.innerHTML = `<div class="track-head"><div class="row1"><input class="tname" type="text" maxlength="24" spellcheck="false" title="Spurname – zum Umbenennen anklicken" aria-label="Name von Spur ${ti + 1}"><button type="button" class="rm" title="Spur entfernen" aria-label="Spur ${ti + 1} entfernen">✕</button></div><div class="row2"><button type="button" class="mute ${t.mute ? "on" : ""}">${t.mute ? "Stumm" : "Ton an"}</button><select class="fxsel" title="Effekt für diese Spur" aria-label="Effekt Spur ${ti + 1}">${FX_LIST.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></div><input type="range" min="0" max="1" step="0.05" value="${t.vol}" title="Lautstärke" aria-label="Lautstärke Spur ${ti + 1}"><div class="row3"><span aria-hidden="true">L</span><input type="range" class="pan" min="-1" max="1" step="0.05" value="${t.pan || 0}" title="Position links/rechts – Doppelklick: Mitte" aria-label="Position Spur ${ti + 1}: links bis rechts"><span aria-hidden="true">R</span></div></div><div class="lane"></div>`;
+    const [mb, vr, pr] = [$("button.mute", row), $("input[type=range]", row), $("input.pan", row)];
     const tn = $("input.tname", row); tn.value = t.name || ""; tn.placeholder = "Spur " + (ti + 1);
     tn.onclick = (e) => e.stopPropagation(); tn.onfocus = () => { selTrack = ti; document.querySelectorAll(".track").forEach((r, k) => r.classList.toggle("sel", k === ti)); };
     tn.oninput = () => { t.name = tn.value.trim(); persist(); };
@@ -137,6 +137,8 @@ function renderTracks() {
     mb.onclick = (e) => { e.stopPropagation(); t.mute = !t.mute; persist(); renderTracks(); if (playing) restartPlay(); };
     vr.oninput = () => { t.vol = +vr.value; persist(); applyTrackGain(); };
     vr.onclick = (e) => e.stopPropagation();
+    pr.onclick = (e) => e.stopPropagation(); pr.oninput = () => { t.pan = +pr.value; persist(); applyTrackGain(); };
+    pr.ondblclick = () => { pr.value = 0; pr.oninput(); };
     $(".track-head", row).onclick = () => { selTrack = ti; renderTracks(); };
     const lane = $(".lane", row);
     lane.onclick = (e) => { if (e.target !== lane) return; selTrack = ti; selClip = null; setPos((e.clientX - lane.getBoundingClientRect().left) / pxPerSec); renderTracks(); };
@@ -148,7 +150,7 @@ function renderTracks() {
 
 function addTrack() {
   if (project.tracks.length >= MAX_TRACKS) return say("Mehr als " + MAX_TRACKS + " Spuren sind nicht möglich.");
-  project.tracks.push({ vol: 1, mute: false, fx: "none" }); selTrack = project.tracks.length - 1;
+  project.tracks.push({ vol: 1, pan: 0, mute: false, fx: "none" }); selTrack = project.tracks.length - 1;
   persist(); renderTracks(); if (playing) restartPlay(); say("Spur " + project.tracks.length + " hinzugefügt.");
 }
 function removeTrack(i) {
@@ -296,15 +298,25 @@ function fxInput(c, t, dest, list) {
   }
   return dest;
 }
+// Left/right balance for a mono track: centre keeps full level on both sides, moving to one side fades the other.
+function panStage(c, dest, pan) {
+  const inp = c.createGain(), l = c.createGain(), r = c.createGain(), mg = c.createChannelMerger(2);
+  inp.connect(l); inp.connect(r); l.connect(mg, 0, 0); r.connect(mg, 0, 1); mg.connect(dest);
+  const set = (p, smooth) => { const L = 1 - Math.max(0, p), R = 1 + Math.min(0, p), t = c.currentTime; if (smooth) { l.gain.setTargetAtTime(L, t, 0.015); r.gain.setTargetAtTime(R, t, 0.015); } else { l.gain.value = L; r.gain.value = R; } };
+  set(pan || 0, false);
+  return { input: inp, set };
+}
+let trackPans = [];
 function buildGraph(c, when0, from) {
   master = c.createGain(); master.connect(c.destination);
-  trackGains = project.tracks.map((t) => { const g = c.createGain(); g.gain.value = trackLevel(t); g.connect(master); return g; });
+  trackPans = project.tracks.map((t) => panStage(c, master, t.pan));
+  trackGains = project.tracks.map((t, i) => { const g = c.createGain(); g.gain.value = trackLevel(t); g.connect(trackPans[i].input); return g; });
   const out = [];
   const inputs = project.tracks.map((t, i) => fxInput(c, t, trackGains[i], out));
   project.clips.forEach((cl) => { const s = scheduleClip(c, inputs[cl.track], cl, when0, from, 1); if (s) out.push(s); });
   return out;
 }
-function applyTrackGain() { project.tracks.forEach((t, i) => { if (trackGains[i]) trackGains[i].gain.setTargetAtTime(trackLevel(t), getCtx().currentTime, 0.015); }); }
+function applyTrackGain() { project.tracks.forEach((t, i) => { if (trackGains[i]) trackGains[i].gain.setTargetAtTime(trackLevel(t), getCtx().currentTime, 0.015); trackPans[i]?.set(t.pan || 0, true); }); }
 async function play() {
   const c = getCtx(); await c.resume(); stopSources(); playFrom = pos; playStart = c.currentTime + 0.05;
   sources = buildGraph(c, playStart, playFrom); playing = true; $("#btn-play").textContent = "❚❚"; $("#btn-play").setAttribute("aria-label", "Pause"); tick();
@@ -367,17 +379,37 @@ async function toggleRec() {
 }
 
 // ---------- Export ----------
-async function exportWav() {
-  const end = Math.max(0, ...project.clips.map((c) => c.start + c.dur)); if (!end) return say("Es gibt noch nichts zu speichern – füge Clips ein.");
+async function renderMix() {
+  const end = Math.max(0, ...project.clips.map((c) => c.start + c.dur)); if (!end) { say("Es gibt noch nichts zu speichern – füge Clips ein."); return null; }
   const tail = project.tracks.some((t) => t.fx === "echo") ? 2 : 0.2;
-  say("Exportiere …"); const off = new OfflineAudioContext(1, Math.ceil((end + tail) * SR), SR);
+  say("Exportiere …"); const off = new OfflineAudioContext(2, Math.ceil((end + tail) * SR), SR);
   const m = off.createGain(); m.connect(off.destination);
-  const offOsc = []; const offIn = project.tracks.map((t) => fxInput(off, t, m, offOsc));
+  const offOsc = []; const offIn = project.tracks.map((t) => fxInput(off, t, panStage(off, m, t.pan).input, offOsc));
   project.clips.forEach((cl) => { const t = project.tracks[cl.track]; if (t.mute) return; scheduleClip(off, offIn[cl.track], cl, 0, 0, trackLevel(t)); });
-  const out = await off.startRendering(); const blob = new Blob([wavEncode(out.getChannelData(0), SR)], { type: "audio/wav" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = safeName() + ".wav"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); say("Gespeichert als WAV-Datei.");
+  const out = await off.startRendering(); return [out.getChannelData(0), out.getChannelData(1)]; // stereo: [left, right]
 }
-
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function exportWav() {
+  const mix = await renderMix(); if (!mix) return;
+  download(new Blob([wavEncode(mix[0], SR, mix[1])], { type: "audio/wav" }), safeName() + ".wav"); say("Gespeichert als WAV-Datei (Stereo).");
+}
+// MP3 with 320 kbit/s (LAME via lamejs; loaded on first use, inlined in the offline file)
+function loadLame() {
+  if (window.lamejs?.Mp3Encoder) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/lame.min.js"; s.onload = res; s.onerror = () => rej(new Error("MP3-Encoder konnte nicht geladen werden.")); document.head.append(s); });
+}
+async function exportMp3() {
+  const mix = await renderMix(); if (!mix) return;
+  try {
+    say("Erzeuge MP3 …"); await loadLame();
+    const pcm = mix.map((d) => { const o = new Int16Array(d.length); for (let i = 0; i < d.length; i++) { const x = Math.max(-1, Math.min(1, d[i])); o[i] = x < 0 ? x * 0x8000 : x * 0x7fff; } return o; });
+    const enc = new lamejs.Mp3Encoder(2, SR, 320), parts = [], step = 1152 * 20;
+    for (let i = 0; i < pcm[0].length; i += step) { const b = enc.encodeBuffer(pcm[0].subarray(i, i + step), pcm[1].subarray(i, i + step)); if (b.length) parts.push(b); if (i % (step * 20) === 0) await new Promise((r) => setTimeout(r)); }
+    parts.push(enc.flush());
+    const blob = new Blob(parts, { type: "audio/mpeg" }); download(blob, safeName() + ".mp3");
+    say("Gespeichert als MP3 (Stereo, 320 kbit/s, " + (blob.size / 1048576).toFixed(1) + " MB statt " + ((mix[0].length * 4 + 44) / 1048576).toFixed(1) + " MB als WAV).");
+  } catch (e) { say(e.message || "Der MP3-Export ist fehlgeschlagen."); }
+}
 
 // ---------- Projekt speichern & laden ----------
 // A project = one file "projekt.hoerspiel.json" + the recordings as "aufnahmen/<id>.wav".
@@ -521,6 +553,7 @@ $("#btn-fin").onclick = () => fadeClip("in");
 $("#btn-fout").onclick = () => fadeClip("out");
 $("#btn-del").onclick = delClip;
 $("#btn-export").onclick = exportWav;
+$("#btn-mp3").onclick = exportMp3;
 $("#btn-save").onclick = saveProject;
 $("#btn-savefile").onclick = () => { persist(); saveBundle(); };
 $("#btn-folder").onclick = async () => { if (await syncFolder(true, true)) say("Projektordner „" + dirs.get(project.id).name + "“ gewählt – alles wird jetzt automatisch dort gespeichert."); };

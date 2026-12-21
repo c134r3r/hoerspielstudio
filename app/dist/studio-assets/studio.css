@@ -38,7 +38,7 @@
 .ruler{height:28px;background:#f1f7f3;border-bottom:1px solid rgba(60,100,80,.12);position:relative;cursor:pointer;margin-left:150px}
 .ruler span{position:absolute;top:6px;font-size:10px;color:#6b8379;transform:translateX(-50%);pointer-events:none}
 .ruler i{position:absolute;bottom:0;width:1px;height:8px;background:#a9c4b7}
-.track{display:flex;height:84px;border-bottom:1px solid rgba(60,100,80,.08)}
+.track{display:flex;height:102px;border-bottom:1px solid rgba(60,100,80,.08)}
 .track.sel .track-head{background:#dcebe2}
 .track-head{width:150px;flex:none;padding:6px 8px;background:#f1f7f3;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;position:sticky;left:0;z-index:5;border-right:1px solid rgba(60,100,80,.1)}
 .track-head button{font:700 11px var(--font-body);border:1px solid rgba(60,100,80,.2);background:#f1f7f3;border-radius:6px;padding:2px 6px;cursor:pointer;width:max-content}
@@ -148,3 +148,5 @@ footer.studio-footer{color:#6b8379;background:#eef5f0}
 .home-actions a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .folder-label{font-size:12px;color:#6b8379;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none!important}
+.track-head .row3{display:flex;align-items:center;gap:4px;font-size:10px;color:#6b8379}
+.track-head .row3 input{flex:1;min-width:0}
