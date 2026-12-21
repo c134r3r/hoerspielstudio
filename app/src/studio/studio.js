@@ -367,17 +367,37 @@ async function toggleRec() {
 }
 
 // ---------- Export ----------
-async function exportWav() {
-  const end = Math.max(0, ...project.clips.map((c) => c.start + c.dur)); if (!end) return say("Es gibt noch nichts zu speichern – füge Clips ein.");
+async function renderMix() {
+  const end = Math.max(0, ...project.clips.map((c) => c.start + c.dur)); if (!end) { say("Es gibt noch nichts zu speichern – füge Clips ein."); return null; }
   const tail = project.tracks.some((t) => t.fx === "echo") ? 2 : 0.2;
   say("Exportiere …"); const off = new OfflineAudioContext(1, Math.ceil((end + tail) * SR), SR);
   const m = off.createGain(); m.connect(off.destination);
   const offOsc = []; const offIn = project.tracks.map((t) => fxInput(off, t, m, offOsc));
   project.clips.forEach((cl) => { const t = project.tracks[cl.track]; if (t.mute) return; scheduleClip(off, offIn[cl.track], cl, 0, 0, trackLevel(t)); });
-  const out = await off.startRendering(); const blob = new Blob([wavEncode(out.getChannelData(0), SR)], { type: "audio/wav" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = safeName() + ".wav"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); say("Gespeichert als WAV-Datei.");
+  return (await off.startRendering()).getChannelData(0);
 }
-
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function exportWav() {
+  const data = await renderMix(); if (!data) return;
+  download(new Blob([wavEncode(data, SR)], { type: "audio/wav" }), safeName() + ".wav"); say("Gespeichert als WAV-Datei.");
+}
+// MP3 with 320 kbit/s (LAME via lamejs; loaded on first use, inlined in the offline file)
+function loadLame() {
+  if (window.lamejs?.Mp3Encoder) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/lame.min.js"; s.onload = res; s.onerror = () => rej(new Error("MP3-Encoder konnte nicht geladen werden.")); document.head.append(s); });
+}
+async function exportMp3() {
+  const data = await renderMix(); if (!data) return;
+  try {
+    say("Erzeuge MP3 …"); await loadLame();
+    const pcm = new Int16Array(data.length); for (let i = 0; i < data.length; i++) { const x = Math.max(-1, Math.min(1, data[i])); pcm[i] = x < 0 ? x * 0x8000 : x * 0x7fff; }
+    const enc = new lamejs.Mp3Encoder(1, SR, 320), parts = [];
+    for (let i = 0; i < pcm.length; i += 1152 * 20) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152 * 20)); if (b.length) parts.push(b); if (i % (1152 * 400) === 0) await new Promise((r) => setTimeout(r)); }
+    parts.push(enc.flush());
+    const blob = new Blob(parts, { type: "audio/mpeg" }); download(blob, safeName() + ".mp3");
+    say("Gespeichert als MP3 (320 kbit/s, " + (blob.size / 1048576).toFixed(1) + " MB statt " + ((data.length * 2 + 44) / 1048576).toFixed(1) + " MB als WAV).");
+  } catch (e) { say(e.message || "Der MP3-Export ist fehlgeschlagen."); }
+}
 
 // ---------- Projekt speichern & laden ----------
 // A project = one file "projekt.hoerspiel.json" + the recordings as "aufnahmen/<id>.wav".
@@ -521,6 +541,7 @@ $("#btn-fin").onclick = () => fadeClip("in");
 $("#btn-fout").onclick = () => fadeClip("out");
 $("#btn-del").onclick = delClip;
 $("#btn-export").onclick = exportWav;
+$("#btn-mp3").onclick = exportMp3;
 $("#btn-save").onclick = saveProject;
 $("#btn-savefile").onclick = () => { persist(); saveBundle(); };
 $("#btn-folder").onclick = async () => { if (await syncFolder(true, true)) say("Projektordner „" + dirs.get(project.id).name + "“ gewählt – alles wird jetzt automatisch dort gespeichert."); };
